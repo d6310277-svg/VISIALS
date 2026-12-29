@@ -10,9 +10,9 @@ import net.minecraft.network.chat.Component;
 public class Menu extends Screen {
     private static final String[] TITLES = {"Візуал", "HUD", "Утиліти"};
     private static final String[][] ITEMS = {
-            {"Fullbright", "Приціл"},
-            {"FPS і XYZ", "Клавіші", "Лічильник ударів"},
-            {"Макрос"}};
+            {"Fullbright", "Приціл", "Зум (C)"},
+            {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок"},
+            {"Макрос", "Авто-спринт", "CPS"}};
 
     public Menu() {
         super(Component.literal("Visuals"));
@@ -20,7 +20,7 @@ public class Menu extends Screen {
 
     @Override
     protected void init() {
-        EditBox box = new EditBox(font, width / 2 - 75, height / 2 + 46, 150, 18, Component.literal("Макрос"));
+        EditBox box = new EditBox(font, width / 2 - 75, height / 2 + 100, 150, 18, Component.literal("Макрос"));
         box.setMaxLength(256);
         box.setValue(Visuals.macro);
         box.setResponder(text -> Visuals.macro = text);
@@ -34,10 +34,10 @@ public class Menu extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        int top = height / 2 - 60;
+        int top = height / 2 - 70;
         for (int c = 0; c < 3; c++) {
             int x = left(c);
-            g.fill(x, top, x + 100, top + 96, 0xE0121218);
+            g.fill(x, top, x + 100, top + 160, 0xE0121218);
             g.fill(x, top, x + 100, top + 2, 0xFFFF9D2E);
             g.drawCenteredString(font, TITLES[c], x + 50, top + 8, 0xFFFFFFFF);
             for (int i = 0; i < ITEMS[c].length; i++) {
@@ -51,7 +51,7 @@ public class Menu extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        int top = height / 2 - 60;
+        int top = height / 2 - 70;
         for (int c = 0; c < 3; c++) {
             for (int i = 0; i < ITEMS[c].length; i++) {
                 int x = left(c) + 3, y = top + 24 + i * 22;
