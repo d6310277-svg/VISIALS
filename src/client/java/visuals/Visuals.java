@@ -57,6 +57,7 @@ public class Visuals implements ClientModInitializer {
                 "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис", "Частинки світу"})
             on.put(s, !s.equals("Fullbright") && !s.equals("Частинки світу"));
         load();
+        installShader();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
         macroKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Макрос",
@@ -258,6 +259,43 @@ public class Visuals implements ClientModInitializer {
     private void key(GuiGraphics g, Minecraft mc, KeyMapping k, String name, int x, int y) {
         g.fill(x, y, x + 20, y + 20, k.isDown() ? accent() & 0xC0FFFFFF : 0x90000000);
         g.drawString(mc.font, name, x + 7, y + 6, 0xFFFFFFFF, true);
+    }
+
+    private static void installShader() {
+        Path dir = FabricLoader.getInstance().getGameDir().resolve("shaderpacks");
+        try (InputStream in = Visuals.class.getResourceAsStream("/RotxVisuals.zip")) {
+            if (in == null) return;
+            Files.createDirectories(dir);
+            Files.copy(in, dir.resolve("RotxVisuals.zip"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ignored) {
+        }
+    }
+
+    // Iris is optional, so it is reached by reflection
+    private static Object irisConfig() throws ReflectiveOperationException {
+        Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+        Object iris = api.getMethod("getInstance").invoke(null);
+        return api.getMethod("getConfig").invoke(iris);
+    }
+
+    static String shaderState() {
+        try {
+            Object c = irisConfig();
+            Class<?> type = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig");
+            return (Boolean) type.getMethod("areShadersEnabled").invoke(c) ? "увімк" : "вимк";
+        } catch (ReflectiveOperationException e) {
+            return "нема Iris";
+        }
+    }
+
+    static void toggleShaders() {
+        try {
+            Object c = irisConfig();
+            Class<?> type = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig");
+            boolean enabled = (Boolean) type.getMethod("areShadersEnabled").invoke(c);
+            type.getMethod("setShadersEnabledAndApply", boolean.class).invoke(c, !enabled);
+        } catch (ReflectiveOperationException ignored) {
+        }
     }
 
     static void save() {
