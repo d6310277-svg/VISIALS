@@ -10,7 +10,8 @@ import net.minecraft.network.chat.Component;
 public class Menu extends Screen {
     private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
     private static final String[][] ITEMS = {
-            {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP"},
+            {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP",
+                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD"},
             {"Макрос", "Авто-спринт"}};

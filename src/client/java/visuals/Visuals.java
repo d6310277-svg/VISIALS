@@ -15,6 +15,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -27,7 +29,8 @@ public class Visuals implements ClientModInitializer {
     static final Map<String, Boolean> on = new LinkedHashMap<>();
     static KeyMapping menuKey, macroKey, zoomKey;
     private Integer oldFov;
-    private boolean wasAttack;
+    private boolean wasAttack, wasGround = true;
+    private int ticks;
     private final long start = System.currentTimeMillis();
     private final Deque<Long> clicks = new ArrayDeque<>();
     static String macro = "/spawn";
@@ -41,7 +44,8 @@ public class Visuals implements ClientModInitializer {
     public void onInitializeClient() {
         for (String s : new String[]{"Fullbright", "Приціл", "FPS і XYZ", "Клавіші", "Лічильник ударів", "Макрос",
                 "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS",
-                "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер"})
+                "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер",
+                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару"})
             on.put(s, !s.equals("Fullbright"));
         load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
@@ -58,6 +62,13 @@ public class Visuals implements ClientModInitializer {
                 hits = now - lastHit > 3000 ? 1 : hits + 1;
                 lastHit = now;
                 distance = player.distanceTo(entity);
+                if (on.get("Частинки удару")) {
+                    for (int i = 0; i < 12; i++) {
+                        double a = i * Math.PI / 6;
+                        world.addParticle(ParticleTypes.END_ROD, entity.getX(), entity.getY() + entity.getBbHeight() / 2,
+                                entity.getZ(), Math.cos(a) * 0.12, 0.02, Math.sin(a) * 0.12);
+                    }
+                }
             }
             return InteractionResult.PASS;
         });
@@ -70,6 +81,7 @@ public class Visuals implements ClientModInitializer {
                 else mc.player.connection.sendChat(macro);
             }
             if (mc.player == null) return;
+            cosmetics(mc);
             boolean zoom = on.get("Зум (C)") && zoomKey.isDown() && mc.screen == null;
             if (zoom && oldFov == null) {
                 oldFov = mc.options.fov().get();
@@ -173,6 +185,35 @@ public class Visuals implements ClientModInitializer {
                 g.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFF9D2E);
             }
         });
+    }
+
+    private void cosmetics(Minecraft mc) {
+        var p = mc.player;
+        ticks++;
+        boolean third = !mc.options.getCameraType().isFirstPerson();
+        double x = p.getX(), y = p.getY(), z = p.getZ(), head = y + p.getBbHeight();
+        if (third && ticks % 3 == 0 && on.get("Китайський капелюх")) {
+            for (int i = 0; i < 4; i++) ring(mc, x, head + i * 0.09, z, 0.6 - i * 0.17, 24 - i * 5, 0xFF9D2E);
+        }
+        if (third && ticks % 3 == 0 && on.get("Німб")) ring(mc, x, head + 0.35, z, 0.3, 16, 0xFFE55C);
+        double moved = Math.hypot(x - p.xo, z - p.zo);
+        if (on.get("Шлейф") && moved > 0.05) dust(mc, x, y + 0.1, z, 0x3C8CFF);
+        boolean ground = p.onGround();
+        if (on.get("Кола стрибка") && wasGround && !ground && p.getDeltaMovement().y > 0) {
+            ring(mc, x, p.yo + 0.05, z, 0.8, 40, 0x3C8CFF);
+        }
+        wasGround = ground;
+    }
+
+    private void ring(Minecraft mc, double x, double y, double z, double radius, int points, int color) {
+        for (int i = 0; i < points; i++) {
+            double a = i * Math.PI * 2 / points;
+            dust(mc, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, color);
+        }
+    }
+
+    private void dust(Minecraft mc, double x, double y, double z, int color) {
+        mc.level.addParticle(new DustParticleOptions(color, 0.5f), x, y, z, 0, 0, 0);
     }
 
     private int right(GuiGraphics g, Minecraft mc, String text, int y) {
