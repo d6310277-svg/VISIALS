@@ -11,7 +11,7 @@ public class Menu extends Screen {
     private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
     private static final String[][] ITEMS = {
             {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP",
-                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару"},
+                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Напис"},
             {"Макрос", "Авто-спринт"}};
@@ -56,8 +56,12 @@ public class Menu extends Screen {
         }
         for (int i = 0; i < ITEMS[tab].length; i++) {
             int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
-            boolean active = Visuals.on.get(ITEMS[tab][i]);
             round(g, rx, ry, 140, 23, 0xFF242428);
+            if (ITEMS[tab][i].equals("Небо")) {
+                g.drawString(font, "Небо: " + Visuals.SKIES[Visuals.sky], rx + 7, ry + 8, Visuals.accent(), false);
+                continue;
+            }
+            boolean active = Visuals.on.get(ITEMS[tab][i]);
             g.drawString(font, ITEMS[tab][i], rx + 7, ry + 8, 0xFFFFFFFF, false);
             round(g, rx + 112, ry + 6, 22, 11, active ? Visuals.accent() : 0xFF4A4A52);
             round(g, rx + (active ? 124 : 113), ry + 7, 9, 9, 0xFFFFFFFF);
@@ -88,7 +92,8 @@ public class Menu extends Screen {
         for (int i = 0; i < ITEMS[tab].length; i++) {
             int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
             if (mx >= rx && mx < rx + 140 && my >= ry && my < ry + 23) {
-                Visuals.on.put(ITEMS[tab][i], !Visuals.on.get(ITEMS[tab][i]));
+                if (ITEMS[tab][i].equals("Небо")) Visuals.sky = (Visuals.sky + 1) % Visuals.SKIES.length;
+                else Visuals.on.put(ITEMS[tab][i], !Visuals.on.get(ITEMS[tab][i]));
                 return true;
             }
         }

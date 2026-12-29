@@ -32,7 +32,9 @@ public class Visuals implements ClientModInitializer {
     private boolean wasAttack, wasGround = true;
     private int ticks;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
-    static int color, corner;
+    static int color, corner, sky;
+    static final String[] SKIES = {"звичайне", "день", "захід", "ніч"};
+    private static final long[] TIMES = {0, 6000, 12800, 18000};
 
     static int accent() {
         return COLORS[Math.floorMod(color, COLORS.length)];
@@ -51,8 +53,8 @@ public class Visuals implements ClientModInitializer {
         for (String s : new String[]{"Fullbright", "Приціл", "FPS і XYZ", "Клавіші", "Лічильник ударів", "Макрос",
                 "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS",
                 "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер",
-                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис"})
-            on.put(s, !s.equals("Fullbright"));
+                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис", "Частинки світу"})
+            on.put(s, !s.equals("Fullbright") && !s.equals("Частинки світу"));
         load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
@@ -88,6 +90,15 @@ public class Visuals implements ClientModInitializer {
             }
             if (mc.player == null) return;
             cosmetics(mc);
+            if (sky > 0 && mc.level != null) mc.level.setTimeFromServer(mc.level.getGameTime(), TIMES[sky], false);
+            if (on.get("Частинки світу") && mc.level != null && !mc.isPaused()) {
+                var random = mc.player.getRandom();
+                for (int i = 0; i < 3; i++) {
+                    dust(mc, mc.player.getX() + random.nextDouble() * 24 - 12,
+                            mc.player.getY() + random.nextDouble() * 8,
+                            mc.player.getZ() + random.nextDouble() * 24 - 12, accent() & 0xFFFFFF);
+                }
+            }
             boolean zoom = on.get("Зум (C)") && zoomKey.isDown() && mc.screen == null;
             if (zoom && oldFov == null) {
                 oldFov = mc.options.fov().get();
@@ -250,6 +261,7 @@ public class Visuals implements ClientModInitializer {
         p.setProperty("macroText", macro);
         p.setProperty("color", String.valueOf(color));
         p.setProperty("corner", String.valueOf(corner));
+        p.setProperty("sky", String.valueOf(sky));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "Visuals");
         } catch (IOException ignored) {
@@ -268,6 +280,7 @@ public class Visuals implements ClientModInitializer {
         try {
             color = Integer.parseInt(p.getProperty("color", "0"));
             corner = Math.floorMod(Integer.parseInt(p.getProperty("corner", "0")), 4);
+            sky = Math.floorMod(Integer.parseInt(p.getProperty("sky", "0")), 4);
         } catch (NumberFormatException ignored) {
         }
     }
