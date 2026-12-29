@@ -14,7 +14,8 @@ public class Menu extends Screen {
                     "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма", "Шейдери"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Напис"},
-            {"Макрос", "Авто-спринт"}};
+            {"Макрос", "Авто-спринт", "Точка смерті", "Кулдауни", "Лічильник предметів",
+                    "Мало міцності", "Панель клавіш"}};
     private static int tab;
     private static int moveX, moveY;
     private boolean dragging;
@@ -27,7 +28,7 @@ public class Menu extends Screen {
 
     @Override
     protected void init() {
-        box = new EditBox(font, width / 2 - 142 + moveX, height / 2 + 30 + moveY, 284, 18, Component.literal("Макрос"));
+        box = new EditBox(font, width / 2 - 142 + moveX, height / 2 + 80 + moveY, 284, 18, Component.literal("Макрос"));
         box.setMaxLength(256);
         box.setValue(Visuals.macro);
         box.setResponder(text -> Visuals.macro = text);
@@ -122,7 +123,7 @@ public class Menu extends Screen {
         moveX = (int) (event.x() - dragX);
         moveY = (int) (event.y() - dragY);
         box.setX(width / 2 - 142 + moveX);
-        box.setY(height / 2 + 30 + moveY);
+        box.setY(height / 2 + 80 + moveY);
         return true;
     }
 

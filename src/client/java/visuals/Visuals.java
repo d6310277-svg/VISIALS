@@ -21,6 +21,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
@@ -31,6 +34,7 @@ public class Visuals implements ClientModInitializer {
     private Integer oldFov;
     private boolean wasAttack, wasGround = true;
     private int ticks;
+    private double[] death;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
     static int color, corner, sky, shape;
     static final String[] SHAPES = {"квадратики", "сніжинки", "сердечка"};
@@ -54,7 +58,8 @@ public class Visuals implements ClientModInitializer {
         for (String s : new String[]{"Fullbright", "Приціл", "FPS і XYZ", "Клавіші", "Лічильник ударів", "Макрос",
                 "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS",
                 "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер",
-                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис", "Частинки світу"})
+                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис", "Частинки світу",
+                "Точка смерті", "Кулдауни", "Лічильник предметів", "Мало міцності", "Панель клавіш"})
             on.put(s, !s.equals("Fullbright") && !s.equals("Частинки світу"));
         load();
         installShader();
@@ -92,6 +97,7 @@ public class Visuals implements ClientModInitializer {
             }
             if (mc.player == null) return;
             cosmetics(mc);
+            if (mc.player.isDeadOrDying()) death = new double[]{mc.player.getX(), mc.player.getZ()};
             if (sky > 0 && mc.level != null) mc.level.setTimeFromServer(mc.level.getGameTime(), TIMES[sky], false);
             if (on.get("Частинки світу") && mc.level != null && !mc.isPaused()) {
                 var random = mc.player.getRandom();
@@ -176,13 +182,6 @@ public class Visuals implements ClientModInitializer {
                 long sec = (System.currentTimeMillis() - start) / 1000;
                 ry = right(g, mc, String.format("%02d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60), ry);
             }
-            if (on.get("Ефекти")) {
-                for (var e : mc.player.getActiveEffects()) {
-                    if (!e.isVisible()) continue;
-                    String time = e.isInfiniteDuration() ? "∞" : e.getDuration() / 20 + " с";
-                    ry = right(g, mc, e.getEffect().value().getDisplayName().getString() + " " + time, ry);
-                }
-            }
             if (on.get("Таргет HUD") && mc.crosshairPickEntity instanceof LivingEntity t) {
                 int tx = g.guiWidth() / 2 + 12, ty = g.guiHeight() / 2 + 12;
                 float part = Math.max(0, Math.min(1, t.getHealth() / t.getMaxHealth()));
@@ -203,6 +202,53 @@ public class Visuals implements ClientModInitializer {
                 for (int i = 3; i < 7; i++)
                     for (int dx : new int[]{-i, i})
                         for (int dy : new int[]{-i, i}) g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, 0xFFFFFFFF);
+            }
+            if (on.get("Ефекти")) {
+                List<String[]> rows = new ArrayList<>();
+                for (var e : mc.player.getActiveEffects()) {
+                    if (!e.isVisible()) continue;
+                    int sec = e.getDuration() / 20;
+                    rows.add(new String[]{e.getEffect().value().getDisplayName().getString() + " " + (e.getAmplifier() + 1),
+                            e.isInfiniteDuration() ? "∞" : String.format("%d:%02d", sec / 60, sec % 60)});
+                }
+                panel(g, mc, g.guiWidth() - 134, g.guiHeight() - 48 - rows.size() * 12, "Potions", rows);
+            }
+            int py = 90 + off;
+            if (on.get("Кулдауни")) {
+                List<String[]> rows = new ArrayList<>();
+                float pearl = mc.player.getCooldowns().getCooldownPercent(new ItemStack(Items.ENDER_PEARL), 0);
+                if (pearl > 0) rows.add(new String[]{"Pearl", (int) (pearl * 100) + "%"});
+                long combat = 15000 - (System.currentTimeMillis() - lastHit);
+                if (combat > 0) rows.add(new String[]{"Combat", "0:" + String.format("%02d", combat / 1000)});
+                py = panel(g, mc, 4, py, "Cooldowns", rows);
+            }
+            if (on.get("Лічильник предметів")) {
+                List<String[]> rows = new ArrayList<>();
+                rows.add(new String[]{"Totem", count(mc, Items.TOTEM_OF_UNDYING)});
+                rows.add(new String[]{"Pearl", count(mc, Items.ENDER_PEARL)});
+                rows.add(new String[]{"Gapple", count(mc, Items.GOLDEN_APPLE)});
+                py = panel(g, mc, 4, py, "Items", rows);
+            }
+            if (on.get("Панель клавіш")) {
+                List<String[]> rows = new ArrayList<>();
+                rows.add(new String[]{"Меню", menuKey.getTranslatedKeyMessage().getString()});
+                rows.add(new String[]{"Зум", zoomKey.getTranslatedKeyMessage().getString()});
+                rows.add(new String[]{"Макрос", macroKey.getTranslatedKeyMessage().getString()});
+                panel(g, mc, 4, py, "Keys", rows);
+            }
+            if (on.get("Точка смерті") && death != null) {
+                double dx = death[0] - mc.player.getX(), dz = death[1] - mc.player.getZ();
+                double turn = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
+                int side = Math.floorMod((int) Math.round(turn / 45), 8);
+                String t = "Смерть " + (int) Math.hypot(dx, dz) + "m " + new String[]{"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"}[side];
+                int w = mc.font.width(t) + 12;
+                Menu.round(g, g.guiWidth() / 2 - w / 2, 24, w, 16, 0xE0121216);
+                g.drawCenteredString(mc.font, t, g.guiWidth() / 2, 28, accent());
+            }
+            if (on.get("Мало міцності")) {
+                var held = mc.player.getMainHandItem();
+                if (held.isDamageableItem() && held.getMaxDamage() - held.getDamageValue() < held.getMaxDamage() / 10)
+                    g.drawCenteredString(mc.font, "Інструмент скоро зламається!", g.guiWidth() / 2, g.guiHeight() - 62, 0xFFFF5555);
             }
             if (on.get("Броня")) {
                 int ax = g.guiWidth() / 2 + 100, ay = g.guiHeight() - 20;
@@ -249,6 +295,27 @@ public class Visuals implements ClientModInitializer {
 
     private void dust(Minecraft mc, double x, double y, double z, int color) {
         mc.level.addParticle(new DustParticleOptions(color, 0.5f), x, y, z, 0, 0, 0);
+    }
+
+    private int panel(GuiGraphics g, Minecraft mc, int x, int y, String title, List<String[]> rows) {
+        if (rows.isEmpty()) return y;
+        int h = 18 + rows.size() * 12;
+        Menu.round(g, x, y, 130, h, 0xE0121216);
+        g.drawString(mc.font, title, x + 7, y + 5, accent(), false);
+        for (int i = 0; i < rows.size(); i++) {
+            int ry = y + 17 + i * 12;
+            g.drawString(mc.font, rows.get(i)[0], x + 7, ry, 0xFFFFFFFF, false);
+            g.drawString(mc.font, rows.get(i)[1], x + 123 - mc.font.width(rows.get(i)[1]), ry, 0xFFB0B0B8, false);
+        }
+        return y + h + 4;
+    }
+
+    private String count(Minecraft mc, Item item) {
+        var inventory = mc.player.getInventory();
+        int total = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (inventory.getItem(i).is(item)) total += inventory.getItem(i).getCount();
+        return "x" + total;
     }
 
     private int right(GuiGraphics g, Minecraft mc, String text, int y) {
