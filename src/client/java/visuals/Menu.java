@@ -8,11 +8,14 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class Menu extends Screen {
-    private static final String[] TITLES = {"Візуал", "HUD", "Утиліти"};
+    private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
     private static final String[][] ITEMS = {
-            {"Fullbright", "Приціл", "Зум (C)"},
-            {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок"},
-            {"Макрос", "Авто-спринт", "CPS"}};
+            {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP"},
+            {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
+                    "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD"},
+            {"Макрос", "Авто-спринт"}};
+    private static int tab;
+    private EditBox box;
 
     public Menu() {
         super(Component.literal("Visuals"));
@@ -20,45 +23,58 @@ public class Menu extends Screen {
 
     @Override
     protected void init() {
-        EditBox box = new EditBox(font, width / 2 - 75, height / 2 + 100, 150, 18, Component.literal("Макрос"));
+        box = new EditBox(font, width / 2 - 142, height / 2 + 30, 284, 18, Component.literal("Макрос"));
         box.setMaxLength(256);
         box.setValue(Visuals.macro);
         box.setResponder(text -> Visuals.macro = text);
+        box.visible = tab == 2;
         addRenderableWidget(box);
     }
 
-    private int left(int column) {
-        return width / 2 - 158 + column * 108;
+    private static void round(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x + 2, y, x + w - 2, y + h, color);
+        g.fill(x, y + 2, x + 2, y + h - 2, color);
+        g.fill(x + w - 2, y + 2, x + w, y + h - 2, color);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        super.render(g, mouseX, mouseY, delta);
-        int top = height / 2 - 70;
-        for (int c = 0; c < 3; c++) {
-            int x = left(c);
-            g.fill(x, top, x + 100, top + 160, 0xE0121218);
-            g.fill(x, top, x + 100, top + 2, 0xFFFF9D2E);
-            g.drawCenteredString(font, TITLES[c], x + 50, top + 8, 0xFFFFFFFF);
-            for (int i = 0; i < ITEMS[c].length; i++) {
-                int y = top + 24 + i * 22;
-                boolean active = Visuals.on.get(ITEMS[c][i]);
-                g.fill(x + 3, y, x + 97, y + 19, active ? 0xC0FF9D2E : 0x60404048);
-                g.drawCenteredString(font, ITEMS[c][i], x + 50, y + 6, 0xFFFFFFFF);
-            }
+        int x = width / 2 - 150, y = height / 2 - 100;
+        round(g, x, y, 300, 200, 0xF0161618);
+        round(g, x + 8, y + 8, 5, 5, 0xFFFF5F57);
+        for (int i = 0; i < TABS.length; i++) {
+            int tx = x + 66 + i * 58;
+            if (i == tab) round(g, tx, y + 6, 54, 16, 0xFF38383E);
+            g.drawCenteredString(font, TABS[i], tx + 27, y + 10, i == tab ? 0xFFFFFFFF : 0xFF909098);
         }
+        for (int i = 0; i < ITEMS[tab].length; i++) {
+            int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
+            boolean active = Visuals.on.get(ITEMS[tab][i]);
+            round(g, rx, ry, 140, 23, 0xFF242428);
+            g.drawString(font, ITEMS[tab][i], rx + 7, ry + 8, 0xFFFFFFFF, false);
+            round(g, rx + 112, ry + 6, 22, 11, active ? 0xFF3C8CFF : 0xFF4A4A52);
+            round(g, rx + (active ? 124 : 113), ry + 7, 9, 9, 0xFFFFFFFF);
+        }
+        super.render(g, mouseX, mouseY, delta);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        int top = height / 2 - 70;
-        for (int c = 0; c < 3; c++) {
-            for (int i = 0; i < ITEMS[c].length; i++) {
-                int x = left(c) + 3, y = top + 24 + i * 22;
-                if (event.x() >= x && event.x() < x + 94 && event.y() >= y && event.y() < y + 19) {
-                    Visuals.on.put(ITEMS[c][i], !Visuals.on.get(ITEMS[c][i]));
-                    return true;
-                }
+        int x = width / 2 - 150, y = height / 2 - 100;
+        double mx = event.x(), my = event.y();
+        for (int i = 0; i < TABS.length; i++) {
+            int tx = x + 66 + i * 58;
+            if (mx >= tx && mx < tx + 54 && my >= y + 6 && my < y + 22) {
+                tab = i;
+                box.visible = tab == 2;
+                return true;
+            }
+        }
+        for (int i = 0; i < ITEMS[tab].length; i++) {
+            int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
+            if (mx >= rx && mx < rx + 140 && my >= ry && my < ry + 23) {
+                Visuals.on.put(ITEMS[tab][i], !Visuals.on.get(ITEMS[tab][i]));
+                return true;
             }
         }
         return super.mouseClicked(event, doubled);

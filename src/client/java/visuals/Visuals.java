@@ -18,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
@@ -27,6 +28,7 @@ public class Visuals implements ClientModInitializer {
     static KeyMapping menuKey, macroKey, zoomKey;
     private Integer oldFov;
     private boolean wasAttack;
+    private final long start = System.currentTimeMillis();
     private final Deque<Long> clicks = new ArrayDeque<>();
     static String macro = "/spawn";
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("visuals.properties");
@@ -38,7 +40,8 @@ public class Visuals implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         for (String s : new String[]{"Fullbright", "Приціл", "FPS і XYZ", "Клавіші", "Лічильник ударів", "Макрос",
-                "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS"})
+                "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS",
+                "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер"})
             on.put(s, !s.equals("Fullbright"));
         load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
@@ -117,6 +120,42 @@ public class Visuals implements ClientModInitializer {
             if (on.get("CPS")) {
                 while (!clicks.isEmpty() && System.currentTimeMillis() - clicks.peek() > 1000) clicks.poll();
                 ry = right(g, mc, "CPS: " + clicks.size(), ry);
+            }
+            if (on.get("Швидкість")) {
+                double speed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 20;
+                ry = right(g, mc, String.format("%.1f бл/с", speed), ry);
+            }
+            if (on.get("Таймер сесії")) {
+                long sec = (System.currentTimeMillis() - start) / 1000;
+                ry = right(g, mc, String.format("%02d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60), ry);
+            }
+            if (on.get("Ефекти")) {
+                for (var e : mc.player.getActiveEffects()) {
+                    if (!e.isVisible()) continue;
+                    String time = e.isInfiniteDuration() ? "∞" : e.getDuration() / 20 + " с";
+                    ry = right(g, mc, e.getEffect().value().getDisplayName().getString() + " " + time, ry);
+                }
+            }
+            if (on.get("Таргет HUD") && mc.crosshairPickEntity instanceof LivingEntity t) {
+                int tx = g.guiWidth() / 2 + 12, ty = g.guiHeight() / 2 + 12;
+                float part = Math.max(0, Math.min(1, t.getHealth() / t.getMaxHealth()));
+                g.fill(tx, ty, tx + 110, ty + 28, 0xD0151518);
+                g.drawString(mc.font, t.getName(), tx + 5, ty + 5, 0xFFFFFFFF, true);
+                g.fill(tx + 5, ty + 19, tx + 105, ty + 23, 0xFF404048);
+                g.fill(tx + 5, ty + 19, tx + 5 + (int) (100 * part), ty + 23, 0xFF3C8CFF);
+            }
+            if (on.get("Мало HP") && mc.player.getHealth() <= 8) {
+                int w = g.guiWidth(), h = g.guiHeight();
+                g.fill(0, 0, w, 3, 0x90FF2020);
+                g.fill(0, h - 3, w, h, 0x90FF2020);
+                g.fill(0, 3, 3, h - 3, 0x90FF2020);
+                g.fill(w - 3, 3, w, h - 3, 0x90FF2020);
+            }
+            if (on.get("Хітмаркер") && System.currentTimeMillis() - lastHit < 200) {
+                int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
+                for (int i = 3; i < 7; i++)
+                    for (int dx : new int[]{-i, i})
+                        for (int dy : new int[]{-i, i}) g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, 0xFFFFFFFF);
             }
             if (on.get("Броня")) {
                 int ax = g.guiWidth() / 2 + 100, ay = g.guiHeight() - 20;
