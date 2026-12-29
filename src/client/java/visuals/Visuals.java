@@ -31,6 +31,12 @@ public class Visuals implements ClientModInitializer {
     private Integer oldFov;
     private boolean wasAttack, wasGround = true;
     private int ticks;
+    static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
+    static int color, corner;
+
+    static int accent() {
+        return COLORS[Math.floorMod(color, COLORS.length)];
+    }
     private final long start = System.currentTimeMillis();
     private final Deque<Long> clicks = new ArrayDeque<>();
     static String macro = "/spawn";
@@ -45,7 +51,7 @@ public class Visuals implements ClientModInitializer {
         for (String s : new String[]{"Fullbright", "Приціл", "FPS і XYZ", "Клавіші", "Лічильник ударів", "Макрос",
                 "Зум (C)", "Броня", "Пінг і час", "Напрямок", "Авто-спринт", "CPS",
                 "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Мало HP", "Хітмаркер",
-                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару"})
+                "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Напис"})
             on.put(s, !s.equals("Fullbright"));
         load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
@@ -106,22 +112,34 @@ public class Visuals implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("visuals", "hud"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui) return;
+            int off = 0;
+            if (on.get("Напис")) {
+                var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+                String t = "RotxVisuals  •  " + mc.getFps() + " FPS  •  " + (info == null ? 0 : info.getLatency()) + " ms";
+                int w = mc.font.width(t) + 28;
+                int wx = corner % 2 == 0 ? 4 : g.guiWidth() - w - 4;
+                int wy = corner < 2 ? 4 : g.guiHeight() - 20;
+                Menu.round(g, wx, wy, w, 16, 0xE0121216);
+                g.drawString(mc.font, "RV", wx + 5, wy + 4, accent(), true);
+                g.drawString(mc.font, t, wx + 22, wy + 4, 0xFFFFFFFF, false);
+                if (corner == 0) off = 20;
+            }
             if (on.get("FPS і XYZ")) {
                 String info = String.format("FPS: %d | XYZ: %.0f %.0f %.0f",
                         mc.getFps(), mc.player.getX(), mc.player.getY(), mc.player.getZ());
-                g.fill(4, 4, 10 + mc.font.width(info), 18, 0x90000000);
-                g.drawString(mc.font, info, 7, 7, 0xFFFF9D2E, true);
+                g.fill(4, 4 + off, 10 + mc.font.width(info), 18 + off, 0x90000000);
+                g.drawString(mc.font, info, 7, 7 + off, accent(), true);
             }
             if (on.get("Клавіші")) {
-                key(g, mc, mc.options.keyUp, "W", 26, 24);
-                key(g, mc, mc.options.keyLeft, "A", 4, 46);
-                key(g, mc, mc.options.keyDown, "S", 26, 46);
-                key(g, mc, mc.options.keyRight, "D", 48, 46);
+                key(g, mc, mc.options.keyUp, "W", 26, 24 + off);
+                key(g, mc, mc.options.keyLeft, "A", 4, 46 + off);
+                key(g, mc, mc.options.keyDown, "S", 26, 46 + off);
+                key(g, mc, mc.options.keyRight, "D", 48, 46 + off);
             }
             if (on.get("Лічильник ударів") && System.currentTimeMillis() - lastHit < 3000) {
-                g.drawString(mc.font, String.format("Удари: %d | %.1f бл.", hits, distance), 4, 72, 0xFFFFFFFF, true);
+                g.drawString(mc.font, String.format("Удари: %d | %.1f бл.", hits, distance), 4, 72 + off, 0xFFFFFFFF, true);
             }
-            int ry = 4;
+            int ry = on.get("Напис") && corner == 1 ? 24 : 4;
             if (on.get("Пінг і час")) {
                 var entry = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
                 String t = (entry == null ? 0 : entry.getLatency()) + " ms | "
@@ -154,7 +172,7 @@ public class Visuals implements ClientModInitializer {
                 g.fill(tx, ty, tx + 110, ty + 28, 0xD0151518);
                 g.drawString(mc.font, t.getName(), tx + 5, ty + 5, 0xFFFFFFFF, true);
                 g.fill(tx + 5, ty + 19, tx + 105, ty + 23, 0xFF404048);
-                g.fill(tx + 5, ty + 19, tx + 5 + (int) (100 * part), ty + 23, 0xFF3C8CFF);
+                g.fill(tx + 5, ty + 19, tx + 5 + (int) (100 * part), ty + 23, accent());
             }
             if (on.get("Мало HP") && mc.player.getHealth() <= 8) {
                 int w = g.guiWidth(), h = g.guiHeight();
@@ -182,7 +200,7 @@ public class Visuals implements ClientModInitializer {
             }
             if (on.get("Приціл") && mc.options.getCameraType().isFirstPerson()) {
                 int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
-                g.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFF9D2E);
+                g.fill(x - 1, y - 1, x + 1, y + 1, accent());
             }
         });
     }
@@ -193,14 +211,14 @@ public class Visuals implements ClientModInitializer {
         boolean third = !mc.options.getCameraType().isFirstPerson();
         double x = p.getX(), y = p.getY(), z = p.getZ(), head = y + p.getBbHeight();
         if (third && ticks % 3 == 0 && on.get("Китайський капелюх")) {
-            for (int i = 0; i < 4; i++) ring(mc, x, head + i * 0.09, z, 0.6 - i * 0.17, 24 - i * 5, 0xFF9D2E);
+            for (int i = 0; i < 4; i++) ring(mc, x, head + i * 0.09, z, 0.6 - i * 0.17, 24 - i * 5, accent() & 0xFFFFFF);
         }
         if (third && ticks % 3 == 0 && on.get("Німб")) ring(mc, x, head + 0.35, z, 0.3, 16, 0xFFE55C);
         double moved = Math.hypot(x - p.xo, z - p.zo);
-        if (on.get("Шлейф") && moved > 0.05) dust(mc, x, y + 0.1, z, 0x3C8CFF);
+        if (on.get("Шлейф") && moved > 0.05) dust(mc, x, y + 0.1, z, accent() & 0xFFFFFF);
         boolean ground = p.onGround();
         if (on.get("Кола стрибка") && wasGround && !ground && p.getDeltaMovement().y > 0) {
-            ring(mc, x, p.yo + 0.05, z, 0.8, 40, 0x3C8CFF);
+            ring(mc, x, p.yo + 0.05, z, 0.8, 40, accent() & 0xFFFFFF);
         }
         wasGround = ground;
     }
@@ -217,12 +235,12 @@ public class Visuals implements ClientModInitializer {
     }
 
     private int right(GuiGraphics g, Minecraft mc, String text, int y) {
-        g.drawString(mc.font, text, g.guiWidth() - mc.font.width(text) - 5, y, 0xFFFF9D2E, true);
+        g.drawString(mc.font, text, g.guiWidth() - mc.font.width(text) - 5, y, accent(), true);
         return y + 12;
     }
 
     private void key(GuiGraphics g, Minecraft mc, KeyMapping k, String name, int x, int y) {
-        g.fill(x, y, x + 20, y + 20, k.isDown() ? 0xC0FF9D2E : 0x90000000);
+        g.fill(x, y, x + 20, y + 20, k.isDown() ? accent() & 0xC0FFFFFF : 0x90000000);
         g.drawString(mc.font, name, x + 7, y + 6, 0xFFFFFFFF, true);
     }
 
@@ -230,6 +248,8 @@ public class Visuals implements ClientModInitializer {
         Properties p = new Properties();
         on.forEach((k, v) -> p.setProperty(k, v.toString()));
         p.setProperty("macroText", macro);
+        p.setProperty("color", String.valueOf(color));
+        p.setProperty("corner", String.valueOf(corner));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "Visuals");
         } catch (IOException ignored) {
@@ -245,5 +265,10 @@ public class Visuals implements ClientModInitializer {
         }
         on.replaceAll((k, v) -> Boolean.parseBoolean(p.getProperty(k, v.toString())));
         macro = p.getProperty("macroText", macro);
+        try {
+            color = Integer.parseInt(p.getProperty("color", "0"));
+            corner = Math.floorMod(Integer.parseInt(p.getProperty("corner", "0")), 4);
+        } catch (NumberFormatException ignored) {
+        }
     }
 }
