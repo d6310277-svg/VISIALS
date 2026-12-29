@@ -32,7 +32,8 @@ public class Visuals implements ClientModInitializer {
     private boolean wasAttack, wasGround = true;
     private int ticks;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
-    static int color, corner, sky;
+    static int color, corner, sky, shape;
+    static final String[] SHAPES = {"квадратики", "сніжинки", "сердечка"};
     static final String[] SKIES = {"звичайне", "день", "захід", "ніч"};
     private static final long[] TIMES = {0, 6000, 12800, 18000};
 
@@ -93,10 +94,14 @@ public class Visuals implements ClientModInitializer {
             if (sky > 0 && mc.level != null) mc.level.setTimeFromServer(mc.level.getGameTime(), TIMES[sky], false);
             if (on.get("Частинки світу") && mc.level != null && !mc.isPaused()) {
                 var random = mc.player.getRandom();
-                for (int i = 0; i < 3; i++) {
-                    dust(mc, mc.player.getX() + random.nextDouble() * 24 - 12,
-                            mc.player.getY() + random.nextDouble() * 8,
-                            mc.player.getZ() + random.nextDouble() * 24 - 12, accent() & 0xFFFFFF);
+                int count = shape == 0 ? 3 : ticks % 3 == 0 ? (shape == 1 ? 6 : 1) : 0;
+                for (int i = 0; i < count; i++) {
+                    double px = mc.player.getX() + random.nextDouble() * 20 - 10;
+                    double py = mc.player.getY() + 0.5 + random.nextDouble() * 7;
+                    double pz = mc.player.getZ() + random.nextDouble() * 20 - 10;
+                    if (shape == 1) mc.level.addParticle(ParticleTypes.SNOWFLAKE, px, py, pz, 0, -0.03, 0);
+                    else if (shape == 2) mc.level.addParticle(ParticleTypes.HEART, px, py, pz, 0, 0, 0);
+                    else mc.level.addParticle(new DustParticleOptions(accent() & 0xFFFFFF, 1.2f), px, py, pz, 0, 0, 0);
                 }
             }
             boolean zoom = on.get("Зум (C)") && zoomKey.isDown() && mc.screen == null;
@@ -262,6 +267,7 @@ public class Visuals implements ClientModInitializer {
         p.setProperty("color", String.valueOf(color));
         p.setProperty("corner", String.valueOf(corner));
         p.setProperty("sky", String.valueOf(sky));
+        p.setProperty("shape", String.valueOf(shape));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "Visuals");
         } catch (IOException ignored) {
@@ -281,6 +287,7 @@ public class Visuals implements ClientModInitializer {
             color = Integer.parseInt(p.getProperty("color", "0"));
             corner = Math.floorMod(Integer.parseInt(p.getProperty("corner", "0")), 4);
             sky = Math.floorMod(Integer.parseInt(p.getProperty("sky", "0")), 4);
+            shape = Math.floorMod(Integer.parseInt(p.getProperty("shape", "0")), 3);
         } catch (NumberFormatException ignored) {
         }
     }

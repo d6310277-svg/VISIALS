@@ -11,7 +11,7 @@ public class Menu extends Screen {
     private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
     private static final String[][] ITEMS = {
             {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP",
-                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо"},
+                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Напис"},
             {"Макрос", "Авто-спринт"}};
@@ -44,7 +44,7 @@ public class Menu extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int x = width / 2 - 150 + moveX, y = height / 2 - 100 + moveY;
-        round(g, x, y, 300, 200, 0xF0161618);
+        round(g, x, y, 300, 230, 0xF0161618);
         round(g, x + 8, y + 8, 5, 5, 0xFFFF5F57);
         round(g, x + 246, y + 8, 12, 12, Visuals.accent());
         round(g, x + 264, y + 6, 30, 16, 0xFF38383E);
@@ -59,6 +59,10 @@ public class Menu extends Screen {
             round(g, rx, ry, 140, 23, 0xFF242428);
             if (ITEMS[tab][i].equals("Небо")) {
                 g.drawString(font, "Небо: " + Visuals.SKIES[Visuals.sky], rx + 7, ry + 8, Visuals.accent(), false);
+                continue;
+            }
+            if (ITEMS[tab][i].equals("Форма")) {
+                g.drawString(font, Visuals.SHAPES[Visuals.shape], rx + 7, ry + 8, Visuals.accent(), false);
                 continue;
             }
             boolean active = Visuals.on.get(ITEMS[tab][i]);
@@ -93,6 +97,7 @@ public class Menu extends Screen {
             int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
             if (mx >= rx && mx < rx + 140 && my >= ry && my < ry + 23) {
                 if (ITEMS[tab][i].equals("Небо")) Visuals.sky = (Visuals.sky + 1) % Visuals.SKIES.length;
+                else if (ITEMS[tab][i].equals("Форма")) Visuals.shape = (Visuals.shape + 1) % Visuals.SHAPES.length;
                 else Visuals.on.put(ITEMS[tab][i], !Visuals.on.get(ITEMS[tab][i]));
                 return true;
             }
