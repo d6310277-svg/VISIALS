@@ -2,7 +2,10 @@ package visuals;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -37,9 +40,10 @@ public class Visuals implements ClientModInitializer {
     private double[] death;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
     static int color, corner, sky, shape, shaderSky;
-    public static int hand;
-    public static final float[][] HAND_OFFSETS = {{0, 0, 0}, {0, -0.15f, 0}, {0, 0.15f, 0}, {0, 0, -0.25f}, {0, 0, 0.2f}};
-    static final String[] HANDS = {"звичайна", "низько", "високо", "далі", "ближче"};
+    public static final int[] handValues = new int[6];
+    public static int swingMode;
+    static final String[] HAND_NAMES = {"Поворот X", "Поворот Y", "Поворот Z", "Вбік", "Вгору/вниз", "Ближче/далі"};
+    static final String[] SWINGS = {"звичайна", "рубка", "боковий", "оберт"};
     static final String[] SHADER_SKIES = {"звичайне", "сяйво", "колір меню", "космос"};
     static final String[] SHAPES = {"квадратики", "сніжинки", "сердечка"};
     static final String[] SKIES = {"звичайне", "день", "захід", "ніч"};
@@ -333,11 +337,18 @@ public class Visuals implements ClientModInitializer {
     }
 
     private static void installShader() {
-        Path dir = FabricLoader.getInstance().getGameDir().resolve("shaderpacks");
+        Path dir = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve("RotxVisuals").resolve("shaders");
         try (InputStream in = Visuals.class.getResourceAsStream("/RotxVisuals.zip")) {
             if (in == null) return;
             Files.createDirectories(dir);
-            Files.copy(in, dir.resolve("RotxVisuals.zip"), StandardCopyOption.REPLACE_EXISTING);
+            ZipInputStream zip = new ZipInputStream(in);
+            for (ZipEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
+                if (e.isDirectory()) continue;
+                String code = new String(zip.readAllBytes(), StandardCharsets.UTF_8)
+                        .replace("#define SKY 0", "#define SKY " + shaderSky)
+                        .replace("#define TINT 0", "#define TINT " + Math.floorMod(color, COLORS.length));
+                Files.writeString(dir.resolve(Path.of(e.getName()).getFileName().toString()), code);
+            }
         } catch (IOException ignored) {
         }
     }
@@ -369,18 +380,11 @@ public class Visuals implements ClientModInitializer {
         }
     }
 
-    // Iris reads shader options from this file when the shaders are loaded
     static void writeShaderOptions() {
-        Path file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve("RotxVisuals.zip.txt");
-        try {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, "SKY=" + shaderSky + "\nTINT=" + Math.floorMod(color, COLORS.length) + "\n");
-        } catch (IOException ignored) {
-        }
-        if (shaderState().equals("увімк")) {
-            toggleShaders();
-            toggleShaders();
-        }
+        boolean enabled = shaderState().equals("увімк");
+        if (enabled) toggleShaders();
+        installShader();
+        if (enabled) toggleShaders();
     }
 
     static void save() {
@@ -391,7 +395,8 @@ public class Visuals implements ClientModInitializer {
         p.setProperty("corner", String.valueOf(corner));
         p.setProperty("sky", String.valueOf(sky));
         p.setProperty("shape", String.valueOf(shape));
-        p.setProperty("hand", String.valueOf(hand));
+        p.setProperty("swing", String.valueOf(swingMode));
+        for (int i = 0; i < 6; i++) p.setProperty("hand" + i, String.valueOf(handValues[i]));
         p.setProperty("shaderSky", String.valueOf(shaderSky));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "Visuals");
@@ -413,7 +418,8 @@ public class Visuals implements ClientModInitializer {
             corner = Math.floorMod(Integer.parseInt(p.getProperty("corner", "0")), 4);
             sky = Math.floorMod(Integer.parseInt(p.getProperty("sky", "0")), 4);
             shape = Math.floorMod(Integer.parseInt(p.getProperty("shape", "0")), 3);
-            hand = Math.floorMod(Integer.parseInt(p.getProperty("hand", "0")), 5);
+            swingMode = Math.floorMod(Integer.parseInt(p.getProperty("swing", "0")), 4);
+            for (int i = 0; i < 6; i++) handValues[i] = Integer.parseInt(p.getProperty("hand" + i, "0"));
             shaderSky = Math.floorMod(Integer.parseInt(p.getProperty("shaderSky", "0")), 4);
         } catch (NumberFormatException ignored) {
         }

@@ -8,14 +8,15 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class Menu extends Screen {
-    private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
+    private static final String[] TABS = {"Visuals", "HUD", "Utils", "Hand"};
     private static final String[][] ITEMS = {
             {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP",
-                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма", "Шейдери", "Рука", "Шейдер-небо"},
+                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма", "Шейдери", "Шейдер-небо"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Напис"},
             {"Макрос", "Авто-спринт", "Точка смерті", "Кулдауни", "Лічильник предметів",
-                    "Мало міцності", "Панель клавіш"}};
+                    "Мало міцності", "Панель клавіш"},
+            {}};
     private static int tab;
     private static int moveX, moveY;
     private boolean dragging;
@@ -51,9 +52,9 @@ public class Menu extends Screen {
         round(g, x + 264, y + 6, 30, 16, 0xFF38383E);
         g.drawCenteredString(font, "Кут", x + 279, y + 10, 0xFFFFFFFF);
         for (int i = 0; i < TABS.length; i++) {
-            int tx = x + 66 + i * 58;
-            if (i == tab) round(g, tx, y + 6, 54, 16, 0xFF38383E);
-            g.drawCenteredString(font, TABS[i], tx + 27, y + 10, i == tab ? 0xFFFFFFFF : 0xFF909098);
+            int tx = x + 66 + i * 44;
+            if (i == tab) round(g, tx, y + 6, 42, 16, 0xFF38383E);
+            g.drawCenteredString(font, TABS[i], tx + 21, y + 10, i == tab ? 0xFFFFFFFF : 0xFF909098);
         }
         for (int i = 0; i < ITEMS[tab].length; i++) {
             int rx = x + 8 + i % 2 * 144, ry = y + 30 + i / 2 * 27;
@@ -70,10 +71,6 @@ public class Menu extends Screen {
                 g.drawString(font, "Шейдери: " + Visuals.shaderState(), rx + 7, ry + 8, Visuals.accent(), false);
                 continue;
             }
-            if (ITEMS[tab][i].equals("Рука")) {
-                g.drawString(font, "Рука: " + Visuals.HANDS[Visuals.hand], rx + 7, ry + 8, Visuals.accent(), false);
-                continue;
-            }
             if (ITEMS[tab][i].equals("Шейдер-небо")) {
                 g.drawString(font, "Небо+: " + Visuals.SHADER_SKIES[Visuals.shaderSky], rx + 7, ry + 8, Visuals.accent(), false);
                 continue;
@@ -82,6 +79,21 @@ public class Menu extends Screen {
             g.drawString(font, ITEMS[tab][i], rx + 7, ry + 8, 0xFFFFFFFF, false);
             round(g, rx + 112, ry + 6, 22, 11, active ? Visuals.accent() : 0xFF4A4A52);
             round(g, rx + (active ? 124 : 113), ry + 7, 9, 9, 0xFFFFFFFF);
+        }
+        if (tab == 3) {
+            for (int i = 0; i < 8; i++) {
+                int ry = y + 30 + i * 27;
+                round(g, x + 8, ry, 284, 23, 0xFF242428);
+                if (i < 6) {
+                    g.drawString(font, "<", x + 18, ry + 8, Visuals.accent(), false);
+                    g.drawString(font, ">", x + 278, ry + 8, Visuals.accent(), false);
+                    int value = Visuals.handValues[i] * (i < 3 ? 15 : 5);
+                    g.drawCenteredString(font, Visuals.HAND_NAMES[i] + ": " + value, x + 150, ry + 8, 0xFFFFFFFF);
+                } else {
+                    String t = i == 6 ? "Анімація удару: " + Visuals.SWINGS[Visuals.swingMode] : "Скинути руку";
+                    g.drawCenteredString(font, t, x + 150, ry + 8, 0xFFFFFFFF);
+                }
+            }
         }
         super.render(g, mouseX, mouseY, delta);
     }
@@ -100,10 +112,27 @@ public class Menu extends Screen {
             return true;
         }
         for (int i = 0; i < TABS.length; i++) {
-            int tx = x + 66 + i * 58;
-            if (mx >= tx && mx < tx + 54 && my >= y + 6 && my < y + 22) {
+            int tx = x + 66 + i * 44;
+            if (mx >= tx && mx < tx + 42 && my >= y + 6 && my < y + 22) {
                 tab = i;
                 box.visible = tab == 2;
+                return true;
+            }
+        }
+        if (tab == 3 && mx >= x + 8 && mx < x + 292) {
+            for (int i = 0; i < 8; i++) {
+                int ry = y + 30 + i * 27;
+                if (my < ry || my >= ry + 23) continue;
+                if (i < 6) {
+                    int step = mx < x + 150 ? -1 : 1;
+                    int limit = i < 3 ? 12 : 10;
+                    Visuals.handValues[i] = Math.max(-limit, Math.min(limit, Visuals.handValues[i] + step));
+                } else if (i == 6) {
+                    Visuals.swingMode = (Visuals.swingMode + 1) % Visuals.SWINGS.length;
+                } else {
+                    java.util.Arrays.fill(Visuals.handValues, 0);
+                    Visuals.swingMode = 0;
+                }
                 return true;
             }
         }
@@ -113,7 +142,6 @@ public class Menu extends Screen {
                 if (ITEMS[tab][i].equals("Небо")) Visuals.sky = (Visuals.sky + 1) % Visuals.SKIES.length;
                 else if (ITEMS[tab][i].equals("Форма")) Visuals.shape = (Visuals.shape + 1) % Visuals.SHAPES.length;
                 else if (ITEMS[tab][i].equals("Шейдери")) Visuals.toggleShaders();
-                else if (ITEMS[tab][i].equals("Рука")) Visuals.hand = (Visuals.hand + 1) % Visuals.HANDS.length;
                 else if (ITEMS[tab][i].equals("Шейдер-небо")) {
                     Visuals.shaderSky = (Visuals.shaderSky + 1) % Visuals.SHADER_SKIES.length;
                     Visuals.writeShaderOptions();
