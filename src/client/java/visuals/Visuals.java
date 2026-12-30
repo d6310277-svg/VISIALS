@@ -39,7 +39,15 @@ public class Visuals implements ClientModInitializer {
     private int ticks;
     private double[] death;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
-    static int color, corner, sky, shape, shaderSky;
+    static int color, corner, sky, shape;
+    public static int shaderSky;
+
+    public static int skyColor() {
+        if (shaderSky == 1) return 0xFF07162B;
+        if (shaderSky == 2) return accent();
+        if (shaderSky == 3) return 0xFF12042A;
+        return 0;
+    }
     public static final int[] handValues = new int[6];
     public static int swingMode;
     static final String[] HAND_NAMES = {"Поворот X", "Поворот Y", "Поворот Z", "Вбік", "Вгору/вниз", "Ближче/далі"};
@@ -105,6 +113,17 @@ public class Visuals implements ClientModInitializer {
             }
             if (mc.player == null) return;
             cosmetics(mc);
+            if (shaderSky == 1 && mc.level != null && !mc.isPaused()) {
+                // aurora: two waving green ribbons above the player
+                double time = System.currentTimeMillis() / 1500.0;
+                for (int i = 0; i < 6; i++) {
+                    double dx = mc.player.getRandom().nextDouble() * 40 - 20;
+                    int band = i % 2;
+                    mc.level.addParticle(new DustParticleOptions(band == 0 ? 0x30FF90 : 0x30C0FF, 3.0f),
+                            mc.player.getX() + dx, mc.player.getY() + 18 + band * 3 + Math.sin(dx / 5 + time) * 2,
+                            mc.player.getZ() - 14 + band * 28 + Math.cos(dx / 7 + time) * 3, 0, 0, 0);
+                }
+            }
             if (mc.player.isDeadOrDying()) death = new double[]{mc.player.getX(), mc.player.getZ()};
             if (sky > 0 && mc.level != null) mc.level.setTimeFromServer(mc.level.getGameTime(), TIMES[sky], false);
             if (on.get("Частинки світу") && mc.level != null && !mc.isPaused()) {
