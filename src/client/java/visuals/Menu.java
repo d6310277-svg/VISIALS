@@ -11,7 +11,7 @@ public class Menu extends Screen {
     private static final String[] TABS = {"Visuals", "HUD", "Utilities"};
     private static final String[][] ITEMS = {
             {"Fullbright", "Приціл", "Зум (C)", "Хітмаркер", "Мало HP",
-                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма", "Шейдери"},
+                    "Китайський капелюх", "Німб", "Шлейф", "Кола стрибка", "Частинки удару", "Частинки світу", "Небо", "Форма", "Шейдери", "Рука", "Шейдер-небо"},
             {"FPS і XYZ", "Клавіші", "Лічильник ударів", "Броня", "Пінг і час", "Напрямок", "CPS",
                     "Ефекти", "Швидкість", "Таймер сесії", "Таргет HUD", "Напис"},
             {"Макрос", "Авто-спринт", "Точка смерті", "Кулдауни", "Лічильник предметів",
@@ -45,7 +45,7 @@ public class Menu extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int x = width / 2 - 150 + moveX, y = height / 2 - 100 + moveY;
-        round(g, x, y, 300, 230, 0xF0161618);
+        round(g, x, y, 300, 260, 0xF0161618);
         round(g, x + 8, y + 8, 5, 5, 0xFFFF5F57);
         round(g, x + 246, y + 8, 12, 12, Visuals.accent());
         round(g, x + 264, y + 6, 30, 16, 0xFF38383E);
@@ -70,6 +70,14 @@ public class Menu extends Screen {
                 g.drawString(font, "Шейдери: " + Visuals.shaderState(), rx + 7, ry + 8, Visuals.accent(), false);
                 continue;
             }
+            if (ITEMS[tab][i].equals("Рука")) {
+                g.drawString(font, "Рука: " + Visuals.HANDS[Visuals.hand], rx + 7, ry + 8, Visuals.accent(), false);
+                continue;
+            }
+            if (ITEMS[tab][i].equals("Шейдер-небо")) {
+                g.drawString(font, "Небо+: " + Visuals.SHADER_SKIES[Visuals.shaderSky], rx + 7, ry + 8, Visuals.accent(), false);
+                continue;
+            }
             boolean active = Visuals.on.get(ITEMS[tab][i]);
             g.drawString(font, ITEMS[tab][i], rx + 7, ry + 8, 0xFFFFFFFF, false);
             round(g, rx + 112, ry + 6, 22, 11, active ? Visuals.accent() : 0xFF4A4A52);
@@ -84,6 +92,7 @@ public class Menu extends Screen {
         double mx = event.x(), my = event.y();
         if (my >= y + 6 && my < y + 24 && mx >= x + 244 && mx < x + 260) {
             Visuals.color = (Visuals.color + 1) % Visuals.COLORS.length;
+            if (Visuals.shaderSky == 2) Visuals.writeShaderOptions();
             return true;
         }
         if (my >= y + 6 && my < y + 22 && mx >= x + 264 && mx < x + 294) {
@@ -104,6 +113,11 @@ public class Menu extends Screen {
                 if (ITEMS[tab][i].equals("Небо")) Visuals.sky = (Visuals.sky + 1) % Visuals.SKIES.length;
                 else if (ITEMS[tab][i].equals("Форма")) Visuals.shape = (Visuals.shape + 1) % Visuals.SHAPES.length;
                 else if (ITEMS[tab][i].equals("Шейдери")) Visuals.toggleShaders();
+                else if (ITEMS[tab][i].equals("Рука")) Visuals.hand = (Visuals.hand + 1) % Visuals.HANDS.length;
+                else if (ITEMS[tab][i].equals("Шейдер-небо")) {
+                    Visuals.shaderSky = (Visuals.shaderSky + 1) % Visuals.SHADER_SKIES.length;
+                    Visuals.writeShaderOptions();
+                }
                 else Visuals.on.put(ITEMS[tab][i], !Visuals.on.get(ITEMS[tab][i]));
                 return true;
             }

@@ -36,7 +36,11 @@ public class Visuals implements ClientModInitializer {
     private int ticks;
     private double[] death;
     static final int[] COLORS = {0xFF3C8CFF, 0xFFFF9D2E, 0xFFB45CFF, 0xFFFF4D6D, 0xFF35D07F};
-    static int color, corner, sky, shape;
+    static int color, corner, sky, shape, shaderSky;
+    public static int hand;
+    public static final float[][] HAND_OFFSETS = {{0, 0, 0}, {0, -0.15f, 0}, {0, 0.15f, 0}, {0, 0, -0.25f}, {0, 0, 0.2f}};
+    static final String[] HANDS = {"звичайна", "низько", "високо", "далі", "ближче"};
+    static final String[] SHADER_SKIES = {"звичайне", "сяйво", "колір меню", "космос"};
     static final String[] SHAPES = {"квадратики", "сніжинки", "сердечка"};
     static final String[] SKIES = {"звичайне", "день", "захід", "ніч"};
     private static final long[] TIMES = {0, 6000, 12800, 18000};
@@ -365,6 +369,20 @@ public class Visuals implements ClientModInitializer {
         }
     }
 
+    // Iris reads shader options from this file when the shaders are loaded
+    static void writeShaderOptions() {
+        Path file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve("RotxVisuals.zip.txt");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, "SKY=" + shaderSky + "\nTINT=" + Math.floorMod(color, COLORS.length) + "\n");
+        } catch (IOException ignored) {
+        }
+        if (shaderState().equals("увімк")) {
+            toggleShaders();
+            toggleShaders();
+        }
+    }
+
     static void save() {
         Properties p = new Properties();
         on.forEach((k, v) -> p.setProperty(k, v.toString()));
@@ -373,6 +391,8 @@ public class Visuals implements ClientModInitializer {
         p.setProperty("corner", String.valueOf(corner));
         p.setProperty("sky", String.valueOf(sky));
         p.setProperty("shape", String.valueOf(shape));
+        p.setProperty("hand", String.valueOf(hand));
+        p.setProperty("shaderSky", String.valueOf(shaderSky));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "Visuals");
         } catch (IOException ignored) {
@@ -393,6 +413,8 @@ public class Visuals implements ClientModInitializer {
             corner = Math.floorMod(Integer.parseInt(p.getProperty("corner", "0")), 4);
             sky = Math.floorMod(Integer.parseInt(p.getProperty("sky", "0")), 4);
             shape = Math.floorMod(Integer.parseInt(p.getProperty("shape", "0")), 3);
+            hand = Math.floorMod(Integer.parseInt(p.getProperty("hand", "0")), 5);
+            shaderSky = Math.floorMod(Integer.parseInt(p.getProperty("shaderSky", "0")), 4);
         } catch (NumberFormatException ignored) {
         }
     }
