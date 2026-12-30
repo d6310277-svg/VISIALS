@@ -79,6 +79,7 @@ public class Visuals implements ClientModInitializer {
             on.put(s, !s.equals("Fullbright") && !s.equals("Частинки світу"));
         load();
         installShader();
+        Badge.start();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Меню Visuals",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
         macroKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Макрос",
